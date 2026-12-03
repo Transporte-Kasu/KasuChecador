@@ -181,6 +181,47 @@ class GenerarReporteSemanalTest(TestCase):
         self.assertEqual(len(mail.outbox[0].attachments), 1)
 
 
+    def test_periodo_es_semana_anterior_lunes_a_domingo(self):
+        from datetime import date
+        from attendance.utils import obtener_periodo_semanal
+
+        # Enviado el lunes 07/12/2026 -> semana del lunes 30/11 al domingo 06/12
+        self.assertEqual(
+            obtener_periodo_semanal(date(2026, 12, 7)),
+            (date(2026, 11, 30), date(2026, 12, 6)),
+        )
+        # Cualquier día de la semana en curso reporta la última semana completa
+        self.assertEqual(
+            obtener_periodo_semanal(date(2026, 12, 3)),
+            (date(2026, 11, 23), date(2026, 11, 29)),
+        )
+        self.assertEqual(
+            obtener_periodo_semanal(date(2026, 12, 13)),
+            (date(2026, 11, 30), date(2026, 12, 6)),
+        )
+
+    def test_email_y_registro_usan_periodo_lunes_a_domingo(self):
+        from datetime import date
+        from django.core import mail
+        from attendance.models import ConfiguracionSistema, ConfiguracionReporte, DestinatarioReporte, TipoReporte
+        from attendance.utils import generar_reporte_semanal
+
+        ConfiguracionSistema.objects.create(
+            hora_entrada='09:00:00', minutos_tolerancia=15,
+            email_gerente='gerente@example.com', ruta_red_reportes=''
+        )
+        config_reporte = ConfiguracionReporte.objects.get(tipo=TipoReporte.SEMANAL)
+        config_reporte.destinatarios.all().delete()
+        DestinatarioReporte.objects.create(configuracion=config_reporte, email='destino@example.com', activo=True)
+
+        resultado = generar_reporte_semanal(fecha_referencia=date(2026, 12, 7))
+
+        self.assertTrue(resultado.exitoso)
+        self.assertEqual(resultado.periodo_descripcion, '30/11/2026 - 06/12/2026')
+        self.assertIn('30/11/2026 al 06/12/2026', mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].attachments[0][0], 'reporte_semanal_20261130_20261206.xlsx')
+
+
 class GenerarReporteQuincenalTest(TestCase):
     def test_sin_destinatarios_registra_envio_fallido(self):
         from attendance.models import ConfiguracionSistema, TipoReporte, EnvioReporte
@@ -499,12 +540,30 @@ class ReporteManagementCommandsExitCodeTest(TestCase):
         # (correo hardcodeado histórico); se limpia para probar el caso
         # real "sin destinatarios configurados".
         ConfiguracionReporte.objects.get(tipo=TipoReporte.SEMANAL).destinatarios.all().delete()
-        # 2026-08-27 es jueves (weekday() == 3)
-        jueves = tz.make_aware(datetime(2026, 8, 27, 12, 0, 0))
+        # 2026-08-24 es lunes (weekday() == 0)
+        lunes = tz.make_aware(datetime(2026, 8, 24, 12, 0, 0))
 
-        with patch('attendance.management.commands.enviar_reporte_semanal.timezone.now', return_value=jueves):
+        with patch('attendance.management.commands.enviar_reporte_semanal.timezone.now', return_value=lunes):
             with self.assertRaises(CommandError):
                 call_command('enviar_reporte_semanal')
+
+    def test_enviar_reporte_semanal_no_envia_si_no_es_lunes(self):
+        from datetime import datetime
+        from io import StringIO
+        from unittest.mock import patch
+        from django.core import mail
+        from django.core.management import call_command
+        from django.utils import timezone as tz
+
+        self._configuracion_sistema()
+        # 2026-12-03 es jueves
+        jueves = tz.make_aware(datetime(2026, 12, 3, 12, 0, 0))
+        out = StringIO()
+        with patch('attendance.management.commands.enviar_reporte_semanal.timezone.now', return_value=jueves):
+            call_command('enviar_reporte_semanal', stdout=out)
+
+        self.assertIn('no es lunes', out.getvalue())
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_enviar_reporte_quincenal_falla_con_commanderror_sin_destinatarios(self):
         from datetime import datetime

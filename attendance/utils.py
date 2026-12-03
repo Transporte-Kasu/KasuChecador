@@ -275,13 +275,28 @@ def enviar_email_visitante(visitante):
     email_depto.send(fail_silently=False)
 
 
-def generar_reporte_semanal(origen=OrigenEnvio.AUTOMATICO, enviado_por=None):
-    """Genera y envía el reporte semanal todos los jueves"""
-    hoy = timezone.localdate()
+def obtener_periodo_semanal(fecha_referencia=None):
+    """
+    Devuelve (fecha_inicio, fecha_fin) de la última semana completa
+    (lunes a domingo) anterior a la semana de fecha_referencia.
 
-    dias_desde_lunes = hoy.weekday()
-    fecha_inicio = hoy - timedelta(days=dias_desde_lunes)
-    fecha_fin = hoy
+    Ejemplo: con fecha_referencia = lunes 07/12/2026 devuelve
+    lunes 30/11/2026 - domingo 06/12/2026.
+    """
+    if fecha_referencia is None:
+        fecha_referencia = timezone.localdate()
+    lunes_semana_actual = fecha_referencia - timedelta(days=fecha_referencia.weekday())
+    fecha_inicio = lunes_semana_actual - timedelta(days=7)
+    fecha_fin = fecha_inicio + timedelta(days=6)
+    return fecha_inicio, fecha_fin
+
+
+def generar_reporte_semanal(origen=OrigenEnvio.AUTOMATICO, enviado_por=None, fecha_referencia=None):
+    """
+    Genera y envía el reporte semanal. Se envía cada lunes y cubre la
+    semana completa anterior (lunes a domingo).
+    """
+    fecha_inicio, fecha_fin = obtener_periodo_semanal(fecha_referencia)
     periodo_descripcion = f"{fecha_inicio.strftime('%d/%m/%Y')} - {fecha_fin.strftime('%d/%m/%Y')}"
 
     destinatarios = obtener_destinatarios_reporte(TipoReporte.SEMANAL)
@@ -404,7 +419,7 @@ def generar_reporte_semanal(origen=OrigenEnvio.AUTOMATICO, enviado_por=None):
     nombre_excel = f"reporte_semanal_{fecha_inicio.strftime('%Y%m%d')}_{fecha_fin.strftime('%Y%m%d')}.xlsx"
 
     email = EmailMultiAlternatives(
-        f'Reporte Semanal de Asistencias - Semana del {fecha_inicio.strftime("%d/%m/%Y")}',
+        f'Reporte Semanal de Asistencias - Semana del {fecha_inicio.strftime("%d/%m/%Y")} al {fecha_fin.strftime("%d/%m/%Y")}',
         'Reporte semanal de asistencias. Por favor revisa el contenido HTML y el archivo Excel adjunto con el detalle de todas las checadas.',
         settings.DEFAULT_FROM_EMAIL,
         destinatarios
@@ -900,7 +915,7 @@ def generar_excel_reporte_semanal(fecha_inicio, fecha_fin):
     
     Args:
         fecha_inicio: datetime.date - Inicio del período (lunes)
-        fecha_fin: datetime.date - Fin del período (jueves o viernes)
+        fecha_fin: datetime.date - Fin del período (domingo)
     
     Returns:
         BytesIO: Buffer con el archivo Excel generado

@@ -2,10 +2,11 @@ name: Reporte Semanal de Asistencia
 
 on:
   schedule:
-    # Ejecutar todos los jueves a las 12:00 PM (Mexico City time = UTC -6)
+    # Ejecutar todos los lunes a las 12:00 PM (Mexico City time = UTC -6)
+    # Reporta la semana anterior completa (lunes a domingo)
     # Nota: GitHub Actions usa UTC, así que usamos 18:00 UTC
-    # day_of_week 4 = jueves
-    - cron: '0 18 * * 4'
+    # day_of_week 1 = lunes
+    - cron: '0 18 * * 1'
   workflow_dispatch:  # Permite ejecutar manualmente desde GitHub
 
 jobs:

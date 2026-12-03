@@ -22,7 +22,7 @@
 
 ### 4. **Reporte Automático con GitHub Actions**
 - ✅ Workflow diario: 12:05 PM (México)
-- ✅ Workflow semanal: Jueves 12:00 PM (México)
+- ✅ Workflow semanal: Lunes 12:00 PM (México), semana anterior lunes-domingo
 - ✅ Los management commands existentes se usan directamente
 
 ## Pasos para Deployment
@@ -87,7 +87,7 @@ SENDGRID_API_KEY = (API Key de SendGrid)
 
 Los workflows de GitHub Actions están listos:
 - `.github/workflows/reporte-diario.yml` - Ejecuta 12:05 PM todos los días
-- `.github/workflows/reporte-semanal.yml` - Ejecuta jueves 12:00 PM
+- `.github/workflows/reporte-semanal.yml` - Ejecuta lunes 12:00 PM
 
 **Nota:** GitHub Actions usa UTC. Los crons están en UTC-6 para México.
 

@@ -102,7 +102,7 @@ Catálogos de apoyo: `TipoPermiso`, `TipoJustificante` (con reglas de si requier
 Dos mecanismos en paralelo:
 1. **`django_apscheduler`** (dentro del proceso Django, ver `attendance/jobs.py`):
    - Reporte diario: L-V 12:05 PM.
-   - Reporte semanal: jueves 12:00 PM.
+   - Reporte semanal: lunes 12:00 PM, cubre la semana anterior completa (lunes a domingo).
    - Limpieza de ejecuciones viejas de jobs: lunes 00:00.
 2. **GitHub Actions** (`.github/workflows/reporte-diario.yml`, `reporte-semanal.yml`) ejecutan los mismos reportes vía `python manage.py enviar_reporte_dario` / `enviar_reporte_semanal` como cron externo/backup, inyectando credenciales de BD y SendGrid desde secrets/vars del repo.
 

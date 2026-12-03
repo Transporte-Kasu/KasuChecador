@@ -3,9 +3,9 @@
 ## Reportes Implementados
 
 ### 1. Reporte Semanal (Ya existente - Mejorado)
-- **Frecuencia**: Todos los jueves a las 12:00 PM
+- **Frecuencia**: Todos los lunes a las 12:00 PM
 - **Contenido**: 
-  - Email HTML con resumen de la semana (lunes-jueves)
+  - Email HTML con resumen de la semana anterior completa (lunes a domingo)
   - **NUEVO**: Archivo Excel adjunto con todas las checadas detalladas
 - **Destinatarios**: Email del gerente (configurado en ConfiguracionSistema)
 
@@ -31,7 +31,7 @@ name: Reportes Automáticos
 
 on:
   schedule:
-    # Reporte semanal: Jueves a las 12:00 PM (hora México)
+    # Reporte semanal: Lunes a las 12:00 PM (hora México)
     - cron: '0 18 * * 4'  # 18:00 UTC = 12:00 PM CST (México)
     
     # Reporte mensual: Día 1 de cada mes a las 8:00 AM
@@ -112,7 +112,7 @@ crontab -e
 Agregar estas líneas:
 
 ```bash
-# Reporte semanal - Jueves a las 12:00 PM
+# Reporte semanal - Lunes a las 12:00 PM
 0 12 * * 4 cd /home/xoyoc/Developer/KasuChecador && source .venvKasuChecador/bin/activate && python manage.py enviar_reporte_semanal >> /var/log/reportes_semanal.log 2>&1
 
 # Reporte mensual - Día 1 de cada mes a las 8:00 AM

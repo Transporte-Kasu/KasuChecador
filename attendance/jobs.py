@@ -27,7 +27,7 @@ def job_reporte_diario():
 
 @close_old_connections
 def job_reporte_semanal():
-    """Envia reporte semanal - Jueves a las 12:00 PM"""
+    """Envia reporte semanal - Lunes a las 12:00 PM (semana anterior lunes-domingo)"""
     from attendance.utils import generar_reporte_semanal
     logger.info("Ejecutando reporte semanal de asistencia")
     generar_reporte_semanal()
@@ -59,7 +59,7 @@ def start():
         scheduler.add_job(
             job_reporte_semanal,
             trigger=CronTrigger(
-                day_of_week="thu", hour=12, minute=0,
+                day_of_week="mon", hour=12, minute=0,
                 timezone=settings.TIME_ZONE,
             ),
             id="reporte_semanal",
